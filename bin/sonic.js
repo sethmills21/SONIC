@@ -347,6 +347,7 @@ function renderResultsList() {
 }
 
 function showPicker() {
+  if (pickerTab === 'favorites') return showFavorites();
   state = 'picker';
   vibesCursor = getSuggestedChannel();
   activityCursor = getSuggestedActivity();
@@ -366,7 +367,9 @@ function setResultsView(items, meta) {
 }
 
 function showFavorites() {
+  pickerTab = 'favorites';
   setResultsView(store.favorites, {
+    tab: 'favorites',
     title: 'favorites',
     subtitle: `${store.favorites.length} saved track${store.favorites.length === 1 ? '' : 's'}`,
     kind: 'favorites',
@@ -836,12 +839,12 @@ let vibeText = '';
 let vibeNotice = '';
 let exampleIdx = -1;
 
-const PICKER_TABS = ['describe', 'vibes', 'activities'];
+const PICKER_TABS = ['describe', 'favorites', 'vibes', 'activities'];
 
 function switchPickerTab(direction = 1) {
   const idx = PICKER_TABS.indexOf(pickerTab);
   pickerTab = PICKER_TABS[(idx + direction + PICKER_TABS.length) % PICKER_TABS.length];
-  renderPicker();
+  showPicker();
 }
 
 async function handleDescribeKey(key) {
@@ -995,6 +998,10 @@ process.stdin.on('data', async (input) => {
   }
 
   if (state === 'results') {
+    if (resultsMeta.tab) {
+      if (key === '\t' || isRight(key)) return switchPickerTab(1);
+      if (key === '\x1b[Z' || isLeft(key)) return switchPickerTab(-1);
+    }
     if (!results.length) {
       if (key === '/' || key === 's') {
         promptSearch();
