@@ -1,6 +1,6 @@
 {
   "name": "sonic-tui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A vibes-first terminal music player for YouTube, SoundCloud, Mixcloud, and Spotify",
   "license": "MIT",
   "type": "module",
