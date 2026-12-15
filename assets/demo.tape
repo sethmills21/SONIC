@@ -1,64 +1,42 @@
-# Sonic CLI Demo
-# Run from the repo root: vhs assets/demo.tape
-# Tip: set "volume": 0 in ~/.config/sonic/store.json while recording.
-
+# Run vhs assets/demo.tape from the repo root with a fresh HOME and mpv audio muted.
 Output assets/demo.gif
-
-Set Shell zsh
+Set Shell bash
 Set FontFamily "Menlo"
-Set FontSize 15
-Set Width 1000
-Set Height 820
+Set FontSize 17
+Set Width 960
+Set Height 680
 Set Padding 20
-Set Framerate 15
-Set TypingSpeed 50ms
+Set Framerate 12
 Set Theme "Catppuccin Mocha"
-
-# Launch sonic
+Hide
 Type "node ./bin/sonic.js"
 Enter
-Sleep 2.5s
-
-# Browse the picker
-Down
-Sleep 400ms
-Down
-Sleep 400ms
-Up
-Sleep 500ms
-
-# Peek at sessions and back
-Tab
-Sleep 1.2s
-Tab
+Sleep 2s
+Show
 Sleep 800ms
-
-# Quick pick: synthwave
+Tab
+Sleep 400ms
+Tab
+Sleep 1s
 Type "8"
-Sleep 8s
-
-# Play the first mix
-Enter
-Sleep 10s
-
-# Visualizers
-Type "v"
-Sleep 2.5s
-Type "v"
-Sleep 2.5s
-Type "v"
-Sleep 2.5s
-Type "v"
-Sleep 2.5s
-
-# Themes
-Type "t"
-Sleep 2s
-Type "t"
-Sleep 2s
-Type "v"
-Sleep 2s
-
-# Quit
-Type "q"
 Sleep 500ms
+Hide
+Sleep 6s
+Show
+Sleep 1s
+Enter
+Sleep 600ms
+Hide
+Sleep 24s
+Show
+Sleep 2s
+Type "f"
+Sleep 700ms
+Type "v"
+Sleep 2s
+Type "v"
+Sleep 2s
+Type "t"
+Sleep 2s
+Hide
+Type "q"

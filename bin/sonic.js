@@ -36,7 +36,7 @@ import {
 import {
   buildDoctorReport,
   formatDependencyHelp,
-  getMissingDependencies,
+  getDependencyStatus,
   openExternal,
   printHelp
 } from '../lib/system.js';
@@ -60,11 +60,11 @@ if (args.includes('--version') || args.includes('-v')) {
 }
 
 const store = loadStore();
-saveStore(store);
 
 if (doctorMode) {
-  console.log(buildDoctorReport({ version, store, storePaths: getStorePaths() }));
-  process.exit(0);
+  const dependencies = getDependencyStatus();
+  console.log(buildDoctorReport({ version, store, storePaths: getStorePaths(), dependencies }));
+  process.exit(dependencies.every(dep => dep.found) ? 0 : 1);
 }
 
 const ui = new UI();
@@ -121,7 +121,6 @@ let resultsCursor = 0;
 
 const queryArgs = args
   .filter((arg) => !arg.startsWith('--'))
-  .filter((arg) => arg !== 'doctor' && !(connectMode && arg === 'connect'))
   .join(' ')
   .trim();
 
@@ -161,13 +160,9 @@ process.on('exit', () => {
   }
 });
 
-function saveAppState() {
-  saveStore(store);
-}
-
 function persistConfig(partial) {
   updateConfig(store, partial);
-  saveAppState();
+  saveStore(store);
 }
 
 function hydrateTrack(track) {
@@ -198,7 +193,7 @@ function syncTrackFavoriteState(track, favorite) {
 
 function toggleFavoriteForTrack(track) {
   const favorite = toggleFavorite(store, track);
-  saveAppState();
+  saveStore(store);
   syncTrackFavoriteState(track, favorite);
   return favorite;
 }
@@ -316,7 +311,7 @@ function renderPicker() {
     source,
     favoritesCount: store.favorites.length,
     recentsCount: store.recents.length,
-    sourceNote: needsConnect ? 'not connected yet · tab, then c to connect' : null,
+    sourceNote: needsConnect ? 'not connected yet · tab twice, then c to connect' : null,
     needsConnect
   };
   if (pickerTab === 'describe') {
@@ -454,6 +449,7 @@ async function doSearch(query, { preset = false, label = null } = {}) {
   ], () => search(query, { source, limit: store.config.searchLimit, preset }));
 
   if (!outcome.ok) {
+    vibeText = query;
     showLoadFailure('search failed:', outcome.error);
     return;
   }
@@ -486,6 +482,7 @@ async function doOpenLink(rawUrl, link) {
   ], () => resolveUrl(rawUrl, { limit: LINK_TRACK_LIMIT }));
 
   if (!outcome.ok) {
+    vibeText = rawUrl;
     showLoadFailure('link failed:', outcome.error);
     return;
   }
@@ -506,7 +503,20 @@ async function doOpenLink(rawUrl, link) {
   });
 }
 
+let playbackId = 0;
+
+function playbackFailed(message) {
+  ui.stopVisualizer();
+  player.stop();
+  state = 'results';
+  resultsCursor = Math.max(0, results.findIndex(item => getTrackKey(item) === getTrackKey(currentTrack)));
+  renderResultsList();
+  process.stdout.write(ui.notice('playback failed:', message + '. retry or pick another track.'));
+}
+
 async function playTrack(track) {
+  const id = ++playbackId;
+  ui.stopVisualizer();
   const hydrated = hydrateTrack(track);
   currentTrack = hydrated;
 
@@ -520,8 +530,9 @@ async function playTrack(track) {
     return;
   }
   let frame = 0;
-  let loadingStage = remote ? 'remote' : 'connecting';
   const loadingAnim = setInterval(() => {
+    if (state !== 'playing' || id !== playbackId) return;
+    const loadingStage = remote ? 'remote' : player.socket ? 'buffering' : 'connecting';
     const content = ui.loadingScreen(frame++, hydrated, hydrated.source, loadingStage);
     process.stdout.write('\x1b[H' + content.replace(/\n/g, '\x1b[K\n') + '\x1b[J');
   }, 60);
@@ -533,40 +544,25 @@ async function playTrack(track) {
     } else {
       await spotifyPlayer.stop();
       await player.play(hydrated.url);
-      loadingStage = 'buffering';
-
-      await new Promise((resolve) => {
-        let checks = 0;
-        const poll = setInterval(() => {
-          if (player.position > 0.5 || player.duration > 0) {
-            clearInterval(poll);
-            loadingStage = 'ready';
-            setTimeout(resolve, 400);
-          }
-          if (++checks > 300) {
-            clearInterval(poll);
-            resolve();
-          }
-        }, 100);
-      });
     }
 
-    clearInterval(loadingAnim);
-    if (state !== 'playing') return;
+    if (state !== 'playing' || id !== playbackId) return;
     // Spotify adds its own recents from the status poll, with the real title.
     if (!remote) {
       addRecent(store, hydrated);
-      saveAppState();
+      saveStore(store);
     }
     ui.startVisualizer(() => renderPlaying());
   } catch (err) {
-    clearInterval(loadingAnim);
-    if (state !== 'playing') return;
+    if (state !== 'playing' || id !== playbackId) return;
     if (err instanceof SpotifySetupError) {
       showConnect({ error: err.message });
       return;
     }
-    promptSearch(ui.notice(remote ? 'spotify:' : 'playback failed:', err.message));
+    if (remote) promptSearch(ui.notice('spotify:', err.message));
+    else playbackFailed(err.message);
+  } finally {
+    clearInterval(loadingAnim);
   }
 }
 
@@ -902,7 +898,7 @@ process.stdin.on('data', async (input) => {
   // A late reply to the background-color query is not a keypress.
   if (key.startsWith('\x1b]')) return;
 
-  if (key === '\x03') {
+  if (key === '\x03' || (state === 'searching' && key === 'q')) {
     cleanup(0);
     return;
   }
@@ -1055,6 +1051,10 @@ process.stdin.on('data', async (input) => {
 
     if (key === 'f') {
       toggleFavoriteForTrack(results[resultsCursor]);
+      if (resultsMeta.kind === 'favorites') {
+        results.splice(resultsCursor, 1);
+        resultsCursor = Math.max(0, Math.min(resultsCursor, results.length - 1));
+      }
       renderResultsList();
       return;
     }
@@ -1112,6 +1112,7 @@ process.stdin.on('data', async (input) => {
     }
 
     if (key === '/') {
+      playbackId++;
       ui.stopVisualizer();
       await p.stop();
       promptSearch();
@@ -1119,6 +1120,7 @@ process.stdin.on('data', async (input) => {
     }
 
     if (key === 'b') {
+      playbackId++;
       ui.stopVisualizer();
       await p.stop();
       showPicker();
@@ -1202,7 +1204,7 @@ spotifyPlayer.on('track', (track) => {
   if (state !== 'playing' || !isSpotifyTrack() || !track) return;
   currentTrack = hydrateTrack({ ...track, source: 'spotify' });
   addRecent(store, currentTrack);
-  saveAppState();
+  saveStore(store);
 });
 
 process.stdout.on('resize', () => {
@@ -1210,6 +1212,10 @@ process.stdout.on('resize', () => {
   else if (state === 'results') renderResultsList();
   else if (state === 'playing') renderPlaying();
   else if (state === 'connect') renderConnect();
+});
+
+player.on('failed', () => {
+  if (state === 'playing') playbackFailed('stream interrupted');
 });
 
 player.on('ended', async () => {
@@ -1235,7 +1241,7 @@ async function main() {
     process.exit(1);
   }
 
-  const missingDependencies = getMissingDependencies();
+  const missingDependencies = getDependencyStatus().filter(dep => !dep.found);
   if (missingDependencies.length > 0) {
     console.error(formatDependencyHelp(missingDependencies));
     process.exit(1);
