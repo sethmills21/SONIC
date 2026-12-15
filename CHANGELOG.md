@@ -1,0 +1,18 @@
+# Changelog
+
+## [0.1.1] - 2026-12-15
+
+### Changed
+
+- The installer checks playback tools and runs `sonic doctor` before reporting success.
+- Search errors keep your query or link ready to retry.
+
+### Fixed
+
+- Switching sets while a track buffers no longer leaves the old loading screen over the picker.
+- Unavailable tracks return you to the list. Only tracks that start playing go into recents.
+- Removing a favorite updates the list immediately.
+- SoundCloud results open the public track page when available.
+- `sonic doctor` leaves your library alone and exits with an error if a required tool is missing.
+
+[0.1.1]: https://github.com/sethmills21/SONIC/releases/tag/v0.1.1

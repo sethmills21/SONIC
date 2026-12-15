@@ -44,36 +44,33 @@ else
   fail "Node.js not found. Install 22+ from https://nodejs.org"
 fi
 
-# --- Check / install yt-dlp ---
-info "Checking yt-dlp..."
-if command -v yt-dlp &>/dev/null; then
-  ok "yt-dlp $(yt-dlp --version 2>/dev/null || echo 'installed')"
-else
-  warn "yt-dlp not found — installing..."
-  if [[ "$OS" == "macos" ]]; then
-    brew install yt-dlp || fail "Failed to install yt-dlp via Homebrew"
-  else
-    SUDO=""; command -v sudo &>/dev/null && SUDO="sudo"
-    $SUDO apt-get install -y yt-dlp 2>/dev/null \
-      || { curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp && chmod +x /usr/local/bin/yt-dlp; } \
-      || fail "Failed to install yt-dlp"
-  fi
-  ok "yt-dlp installed"
-fi
+for tool in npm git; do
+  command -v "$tool" >/dev/null || fail "Install $tool and run this installer again."
+done
 
-# --- Check / install mpv ---
-info "Checking mpv..."
-if command -v mpv &>/dev/null; then
-  ok "mpv installed"
-else
-  warn "mpv not found — installing..."
-  if [[ "$OS" == "macos" ]]; then
-    brew install mpv || fail "Failed to install mpv via Homebrew"
-  else
-    SUDO=""; command -v sudo &>/dev/null && SUDO="sudo"
-    $SUDO apt-get update -qq && $SUDO apt-get install -y mpv || fail "Failed to install mpv"
+missing=()
+for tool in yt-dlp mpv; do
+  if ! "$tool" --version >/dev/null 2>&1; then
+    missing+=("$tool")
   fi
-  ok "mpv installed"
+done
+
+if (( ${#missing[@]} )); then
+  info "Installing ${missing[*]}..."
+  if [[ "$OS" == "macos" ]]; then
+    command -v brew >/dev/null || fail "Install ${missing[*]} or get Homebrew at https://brew.sh"
+    brew install "${missing[@]}"
+  elif command -v apt-get >/dev/null; then
+    SUDO=""
+    if (( EUID != 0 )); then
+      command -v sudo >/dev/null || fail "Install ${missing[*]} with your package manager."
+      SUDO=sudo
+    fi
+    $SUDO apt-get update -qq
+    $SUDO apt-get install -y "${missing[@]}"
+  else
+    fail "Install ${missing[*]} with your package manager and run this installer again."
+  fi
 fi
 
 # --- Install Sonic ---
@@ -81,16 +78,15 @@ info "Installing Sonic..."
 
 INSTALL_DIR="${HOME}/.sonic"
 
-if [[ -d "$INSTALL_DIR" ]]; then
-  warn "Existing install found — updating..."
-  cd "$INSTALL_DIR"
-  git pull --ff-only origin main
-  npm install --silent
+if [[ -d "$INSTALL_DIR/.git" ]]; then
+  info "Updating Sonic..."
+  git -C "$INSTALL_DIR" pull --ff-only origin main
 else
-  git clone https://github.com/sethmills21/sonic.git "$INSTALL_DIR"
-  cd "$INSTALL_DIR"
-  npm install --silent
+  git clone https://github.com/sethmills21/SONIC.git "$INSTALL_DIR"
 fi
+cd "$INSTALL_DIR"
+npm ci --no-fund --no-audit
+node bin/sonic.js doctor
 
 # --- Create symlink ---
 info "Linking sonic command..."
@@ -104,7 +100,7 @@ ln -sf "${INSTALL_DIR}/bin/sonic.js" "${BIN_DIR}/sonic"
 if [[ ":$PATH:" != *":${BIN_DIR}:"* ]]; then
   warn "${BIN_DIR} is not in your PATH"
   echo ""
-  echo "  Add this to your shell profile (~/.zshrc or ~/.bashrc):"
+  echo "  Run this now and add it to ~/.zshrc or ~/.bashrc for future sessions:"
   echo ""
   echo -e "    ${DIM}export PATH=\"\$HOME/.local/bin:\$PATH\"${RESET}"
   echo ""
