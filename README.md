@@ -83,5 +83,5 @@ Pick another result or press **Enter** to retry. Run `sonic doctor` to check you
 
 ---
 
-<!-- Pipedream Ventures logo slot -->
+<p align="center"><img src="./assets/pipedream-seal-whiteboard.png" width="144" alt="Pipedream Ventures"></p>
 <p align="center">Made by <a href="https://github.com/sethmills21">Seth Mills</a> at <strong>Pipedream Ventures</strong> with Claude Code.</p>
