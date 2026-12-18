@@ -79,9 +79,17 @@ spogo imports your browser’s Spotify session cookies and stores them locally. 
 
 Pick another result or press **Enter** to retry. Run `sonic doctor` to check your setup. If YouTube search works but playback fails, update yt-dlp (`brew upgrade yt-dlp` on macOS). Favorites, recents and settings live in `~/.config/sonic/store.json`.
 
-[Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md) · [MIT license](./LICENSE)
-
 ---
 
-<p align="center"><img src="./assets/pipedream-seal-whiteboard.png" width="144" alt="Pipedream Ventures"></p>
-<p align="center">Made by <a href="https://github.com/sethmills21">Seth Mills</a> at <strong>Pipedream Ventures</strong> with Claude Code.</p>
+<p align="center">
+  <a href="https://github.com/sethmills21/SONIC/releases">Releases</a> ·
+  <a href="./CHANGELOG.md">Changelog</a> ·
+  <a href="./CONTRIBUTING.md">Contributing</a> ·
+  <a href="./SECURITY.md">Security</a> ·
+  <a href="./LICENSE">MIT License</a> ·
+  Pair with <a href="https://github.com/Pipedream-Ventures/hush">Hush</a>
+</p>
+<p align="center">
+  <a href="https://github.com/Pipedream-Ventures"><img src="./assets/pipedream-seal-whiteboard.png" width="120" alt="Pipedream Ventures"></a><br>
+  Made by <a href="https://github.com/sethmills21">Seth Miller</a> at <a href="https://github.com/Pipedream-Ventures">Pipedream Ventures</a>
+</p>
