@@ -69,6 +69,16 @@ YouTube is the default. For three or more words, Sonic looks for longer mixes on
 | `o` | Open the track in your browser |
 | `b` · `/` · `q` | Back to picker · new search · quit |
 
+## Status bar (optional, macOS)
+
+SONIC is a pure terminal app by default. If you also want a live now-playing badge in the macOS menu bar with Play/Pause and Open in Browser:
+
+```sh
+sonic statusbar on       # Show the macOS menu bar badge
+sonic statusbar off      # Back to CLI-only
+sonic status             # Print what's playing from any terminal (--json supported)
+```
+
 ## Spotify
 
 Run `sonic connect` with Spotify open on a phone, computer or web player. Sonic uses [spogo](https://github.com/steipete/spogo) as a remote. Audio plays in Spotify. Presets and longer searches find playlists. Short searches find tracks.

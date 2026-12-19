@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0] - 2026-12-19
+
+### Added
+
+- `sonic statusbar on|off` for an optional macOS menu bar badge showing what's playing with Play/Pause and Open in Browser.
+- `sonic status [--json]` to check what's playing from any terminal or script.
+- Liquid Glass branding and icon matching Hush.
+
 ## [0.1.1] - 2026-12-15
 
 ### Changed

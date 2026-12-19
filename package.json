@@ -1,6 +1,6 @@
 {
   "name": "sonic-tui",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A vibes-first terminal music player for YouTube, SoundCloud, Mixcloud, and Spotify",
   "license": "MIT",
   "type": "module",
@@ -11,6 +11,7 @@
   "files": [
     "bin",
     "lib",
+    "macos",
     "README.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
@@ -19,7 +20,7 @@
   ],
   "scripts": {
     "start": "node ./bin/sonic.js",
-    "check": "node --check bin/sonic.js && node --check lib/search.js && node --check lib/player.js && node --check lib/spotify.js && node --check lib/channels.js && node --check lib/ui.js && node --check lib/system.js && node --check lib/store.js && node --check lib/themes.js",
+    "check": "node --check bin/sonic.js && node --check lib/search.js && node --check lib/player.js && node --check lib/spotify.js && node --check lib/channels.js && node --check lib/ui.js && node --check lib/system.js && node --check lib/store.js && node --check lib/themes.js && node --check lib/statusbar.js",
     "help": "node ./bin/sonic.js --help",
     "doctor": "node ./bin/sonic.js doctor"
   },
