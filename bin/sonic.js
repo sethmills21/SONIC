@@ -41,6 +41,16 @@ import {
   printHelp
 } from '../lib/system.js';
 
+import {
+  clearNowPlaying,
+  disableStatusBar,
+  enableStatusBar,
+  ensureStatusBarRunning,
+  isStatusBarRunning,
+  readNowPlaying,
+  writeNowPlaying
+} from '../lib/statusbar.js';
+
 const packageJson = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8')
 );
@@ -61,11 +71,54 @@ if (args.includes('--version') || args.includes('-v')) {
 
 const store = loadStore();
 
+const firstCmd = args[0];
+if (firstCmd === 'status' || firstCmd === 'now') {
+  const np = readNowPlaying();
+  if (args.includes('--json')) {
+    console.log(JSON.stringify(np || { playing: false }));
+  } else if (np && np.playing && np.title) {
+    const icon = np.paused ? '❚❚' : '▶';
+    const detail = np.channel ? ` · ${np.channel}` : '';
+    console.log(`${icon} ${np.title}${detail}`);
+  } else {
+    console.log('Nothing playing.');
+  }
+  process.exit(0);
+}
+
+if (firstCmd === 'statusbar' || firstCmd === 'bar') {
+  const mode = (args[1] || '').toLowerCase();
+  if (mode !== 'on' && mode !== 'off') {
+    const active = store.config.statusBar && isStatusBarRunning();
+    console.log(`Status bar badge is ${active ? 'on' : 'off'}. Use: sonic statusbar on|off`);
+    process.exit(0);
+  }
+  try {
+    if (mode === 'on') {
+      enableStatusBar();
+      updateConfig(store, { statusBar: true });
+      saveStore(store);
+      console.log('Status bar badge on.');
+    } else {
+      disableStatusBar();
+      updateConfig(store, { statusBar: false });
+      saveStore(store);
+      console.log('Status bar badge off.');
+    }
+    process.exit(0);
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+}
+
 if (doctorMode) {
   const dependencies = getDependencyStatus();
   console.log(buildDoctorReport({ version, store, storePaths: getStorePaths(), dependencies }));
   process.exit(dependencies.every(dep => dep.found) ? 0 : 1);
 }
+
+ensureStatusBarRunning(store.config.statusBar);
 
 const ui = new UI();
 const player = new Player();
@@ -125,6 +178,7 @@ const queryArgs = args
   .trim();
 
 function cleanup(exitCode = 0) {
+  clearNowPlaying();
   ui.cleanup();
   // Kill mpv synchronously to prevent orphaned audio
   if (player.proc) {
@@ -154,6 +208,7 @@ process.on('unhandledRejection', crash);
 process.on('SIGINT', () => cleanup(0));
 process.on('SIGTERM', () => cleanup(0));
 process.on('exit', () => {
+  clearNowPlaying();
   // Last-resort: if mpv is still around, force kill
   if (player.proc) {
     try { player.proc.kill('SIGKILL'); } catch {}
@@ -265,6 +320,15 @@ function renderPlaying() {
 
   let top = ui.header(src) + '\n';
   if (currentTrack) {
+    writeNowPlaying({
+      playing: true,
+      paused: Boolean(p.paused),
+      title: currentTrack.title,
+      channel: currentTrack.channel || '',
+      source: src,
+      url: currentTrack.url || '',
+      socketPath: remote ? '' : player.socketPath
+    });
     top += ui.nowPlaying(currentTrack, { device: remote ? spotifyPlayer.device : null });
   }
   top += gap;
@@ -506,6 +570,7 @@ async function doOpenLink(rawUrl, link) {
 let playbackId = 0;
 
 function playbackFailed(message) {
+  clearNowPlaying();
   ui.stopVisualizer();
   player.stop();
   state = 'results';
