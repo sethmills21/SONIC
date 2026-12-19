@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/sonic.svg" width="380" alt="SONIC">
+  <img src="./assets/social-preview.png" width="760" alt="SONIC">
 </p>
 
 <p align="center"><strong>Pick a vibe and play a full set without leaving your terminal.</strong></p>
