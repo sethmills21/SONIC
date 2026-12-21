@@ -310,6 +310,21 @@ function isDown(key) { return key === '\x1b[B' || key === 'j'; }
 function isLeft(key) { return key === '\x1b[D' || key === 'h'; }
 function isRight(key) { return key === '\x1b[C' || key === 'l'; }
 
+// Call when the track or pause state changes, never per frame.
+function publishNowPlaying() {
+  const p = activePlayer();
+  if (state !== 'playing' || !currentTrack || !p.playing) return;
+  writeNowPlaying({
+    playing: true,
+    paused: Boolean(p.paused),
+    title: currentTrack.title,
+    channel: currentTrack.channel || '',
+    source: currentTrack.source || 'youtube',
+    url: currentTrack.url || '',
+    socketPath: isSpotifyTrack() ? '' : player.socketPath
+  });
+}
+
 function renderPlaying() {
   const src = currentTrack?.source || 'youtube';
   const p = activePlayer();
@@ -320,15 +335,6 @@ function renderPlaying() {
 
   let top = ui.header(src) + '\n';
   if (currentTrack) {
-    writeNowPlaying({
-      playing: true,
-      paused: Boolean(p.paused),
-      title: currentTrack.title,
-      channel: currentTrack.channel || '',
-      source: src,
-      url: currentTrack.url || '',
-      socketPath: remote ? '' : player.socketPath
-    });
     top += ui.nowPlaying(currentTrack, { device: remote ? spotifyPlayer.device : null });
   }
   top += gap;
@@ -406,6 +412,7 @@ function renderResultsList() {
 }
 
 function showPicker() {
+  clearNowPlaying(); // every stop that leaves the player lands here
   if (pickerTab === 'favorites') return showFavorites();
   state = 'picker';
   vibesCursor = getSuggestedChannel();
@@ -581,6 +588,7 @@ function playbackFailed(message) {
 
 async function playTrack(track) {
   const id = ++playbackId;
+  clearNowPlaying();
   ui.stopVisualizer();
   const hydrated = hydrateTrack(track);
   currentTrack = hydrated;
@@ -617,6 +625,7 @@ async function playTrack(track) {
       addRecent(store, hydrated);
       saveStore(store);
     }
+    publishNowPlaying();
     ui.startVisualizer(() => renderPlaying());
   } catch (err) {
     if (state !== 'playing' || id !== playbackId) return;
@@ -637,6 +646,7 @@ async function playTrack(track) {
 let connect = null;
 
 function showConnect({ error = null } = {}) {
+  clearNowPlaying();
   ui.stopVisualizer();
   state = 'connect';
   connect = {
@@ -1257,6 +1267,7 @@ process.stdin.on('data', async (input) => {
 
 function onPause(paused) {
   if (state !== 'playing') return;
+  publishNowPlaying();
   if (paused) ui.pauseVisualizer();
   else ui.resumeVisualizer();
 }
@@ -1268,6 +1279,7 @@ spotifyPlayer.on('pause', onPause);
 spotifyPlayer.on('track', (track) => {
   if (state !== 'playing' || !isSpotifyTrack() || !track) return;
   currentTrack = hydrateTrack({ ...track, source: 'spotify' });
+  publishNowPlaying();
   addRecent(store, currentTrack);
   saveStore(store);
 });
