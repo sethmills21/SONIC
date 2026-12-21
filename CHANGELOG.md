@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `sonic status` and the menu bar badge clear when you stop with `b` or `/`, and quitting one SONIC no longer wipes the status of another.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
